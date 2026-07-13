@@ -1,5 +1,7 @@
 # Milestone 0 architecture
 
+> Historical baseline: Milestone 0 is preserved by the current compiler, while managed values now follow the Milestone 1 runtime architecture. This document describes the primitive-only foundation rather than the complete current feature set.
+
 ## Pipeline and package boundaries
 
 Milestone 0 is a bootstrap compiler hosted by Node.js 24+. `@lots/cli` owns argument handling, artifact lifetimes, process exit behavior, and orchestration. `@lots/frontend` is the only package that imports the official pinned `typescript` package. It creates a `Program`, reads syntactic and semantic diagnostics, uses the `TypeChecker`, validates the supported subset, resolves primitive types and symbols, and lowers the single entry source. `@lots/diagnostics` provides stable codes and source-oriented rendering. `@lots/loir` defines an AST-independent typed tree. `@lots/backend-c` emits deterministic C11 and invokes clang (preferred) or gcc with argument arrays.

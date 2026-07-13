@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "./runtime/core" },
     { "path": "./packages/diagnostics" },
     { "path": "./packages/loir" },
     { "path": "./packages/frontend" },

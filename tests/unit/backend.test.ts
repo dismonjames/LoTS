@@ -43,7 +43,7 @@ console.log(total);
     assert.match(c, /if \(/u);
     assert.match(c, /while \(true\)/u);
     assert.match(c, /printf\("%\.15g/u);
-    assert.match(c, /lots_internal_tmp_/u);
+    assert.match(c, /lots_internal_value_/u);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

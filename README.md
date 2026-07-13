@@ -2,15 +2,15 @@
 
 LoTS is an experimental native AOT compiler for TypeScript.
 
-The compiler currently runs on Node.js and uses the official TypeScript compiler frontend. Supported TypeScript is lowered into LoIR, emitted as C11, and compiled into a native executable. Generated executables do not require Node.js or another JavaScript runtime.
+The compiler runs on Node.js during bootstrap and uses the official TypeScript parser, binder, and `TypeChecker`. Supported TypeScript is lowered into typed LoIR and emitted as deterministic C11. Generated executables contain the native LoTS runtime components they require and do not depend on Node.js or another JavaScript runtime.
 
-LoTS is not a new programming language, a complete TypeScript implementation, a Node.js replacement, or production-ready software. Milestone 0 intentionally implements a small, checked subset for Linux x86-64.
+LoTS is not a new programming language, a complete TypeScript implementation, a Node.js replacement, or production-ready software. Managed Runtime Core (Milestone 1) remains a deliberately constrained single-file compiler for Linux x86-64.
 
 ## Requirements and setup
 
 - Linux x86-64
 - Node.js 24 or newer and npm
-- clang or gcc (clang is preferred)
+- clang or gcc (clang is preferred and is required for sanitizer verification)
 
 ```bash
 npm ci
@@ -18,38 +18,54 @@ npm run build
 npm run lots -- doctor
 ```
 
-The bootstrap compiler uses Node.js because it is written in TypeScript and hosts the official TypeScript compiler API. Node.js participates only at compile time: emitted programs are ordinary C11 executables linked to system libraries, with no JavaScript runtime fallback.
+Node.js hosts only the bootstrap compiler. The output is C11 compiled with the system C compiler and links only the needed LoTS runtime families plus normal system libraries.
 
 ## CLI
 
 ```bash
-npm run lots -- check examples/factorial.ts
-npm run lots -- build examples/factorial.ts --release
-./dist/factorial
-npm run lots -- run examples/hello.ts
-npm run lots -- build examples/hello.ts -o ./hello --emit-c
+npm run lots -- check examples/closures.ts
+npm run lots -- build examples/strings.ts --release --emit-c
+npm run lots -- run examples/exceptions.ts
+npm run lots -- doctor
 ```
 
-`build` defaults to debug flags and `dist/<entry-name>`. `--release` enables `-O2`; `--emit-c` retains readable C beside the executable. `run` builds in an isolated temporary directory, executes the native program with inherited standard streams, and cleans it afterward. After `npm run build`, `npm link` exposes the `lots` command locally.
+`build` defaults to debug flags and `dist/<entry-name>`. `--emit-c` retains readable generated C beside the executable. `run` uses an isolated temporary directory and removes it in `finally`. Exit codes remain 0 for success, 1 for source diagnostics, 2 for CLI usage, 3 for native toolchain/program failure, and 4 for internal compiler failures.
 
-Exit codes are 0 for success, 1 for source/compiler diagnostics, 2 for CLI usage, 3 for native toolchain/program failure, and 4 for internal compiler failure.
+## Managed Runtime Core subset
 
-## Milestone 0 subset
+Milestone 1 preserves every Milestone 0 primitive and control-flow feature and adds:
 
-Supported runtime values are `number` (IEEE-754 `double`), `boolean`, and `void` function results. LoTS supports numeric and boolean literals; direct string literals in `console.log`; `let` and `const`; functions, parameters, return values, and direct calls; arithmetic, comparison, logical, assignment, compound assignment, prefix/postfix increment and decrement; blocks, `if`/`else`, `while`, basic `for`, `return`; and number/boolean/string-literal console output. Type-only interfaces and type aliases are accepted only when they do not introduce unsupported runtime values.
+- general immutable strings, concatenation, content equality, `.length`, parameters, returns, and storage;
+- dynamically growing typed arrays with literals, indexed reads/writes, `.length`, and `.push`;
+- fixed-shape object literals with named property reads and writes;
+- nested declarations, function expressions, arrow functions, indirect calls, and lexical closures;
+- shared cells for captured mutable bindings;
+- thrown strings, numbers, booleans, null, objects, and minimal `Error` values;
+- `try`, `catch`, rethrow, nested handlers, and constrained `finally`;
+- a precise, non-moving, stop-the-world mark-and-sweep collector.
 
-Unsupported features produce LoTS diagnostics. These include arrays, objects, classes, runtime enums, non-primitive types, `any`, `unknown`, closures, arrow/function expressions, exceptions, async constructs, generators, imports/exports and multi-file linking, npm/Node APIs, dynamic imports, general strings, and non-Linux targets. See [Milestone 0 architecture](docs/architecture/milestone-0.md) for the exact semantic boundary.
-
-Example:
+Strings store UTF-16 code units, so `"😀".length` is `2`; output converts deterministically to UTF-8. Array indexes must be finite non-negative integers in bounds. Unlike JavaScript, out-of-bounds access currently throws a catchable LoTS runtime range error instead of producing or extending through `undefined`.
 
 ```text
-$ npm run lots -- run examples/factorial.ts
-3628800
+$ npm run lots -- run examples/closures.ts
+11
+12
+13
 ```
 
-## Architecture
+## Unsupported features
 
-The npm workspace separates the CLI, official TypeScript frontend adapter, diagnostics, typed LoIR, and deterministic C backend. The CLI asks the frontend to parse/type-check/validate one file, then either reports diagnostics or sends AST-independent LoIR to the backend. clang or gcc produces the final executable. No optimizer, interpreter, bytecode, garbage collector, or LLVM layer exists in Milestone 0.
+Diagnostics reject unsupported dynamic or complex behavior, including `any`, `unknown`, computed/dynamic properties, object spread, object method syntax, classes, prototype mutation, `delete`, array methods other than `push`, sparse arrays, destructuring, lexical `this`, `arguments`, rest/default/optional parameters, generators, async/await, promises, imports and multi-file linking, npm/Node APIs, regular expressions, maps/sets, symbols, bigint, workers, `eval`, dynamic import, and complex control flow crossing `finally`.
+
+There is no JIT, bytecode interpreter, LLVM layer, moving/generational/concurrent GC, weak reference, finalizer, source map, debugger integration, Windows/macOS backend, static-linking claim, or self-hosting claim.
+
+## Runtime and garbage collection
+
+Managed values use a tagged `LotsValue` at heap/runtime boundaries while ordinary number and boolean arithmetic remains unboxed. Strings, arrays, objects, closures, environments, capture cells, and errors share a non-moving heap header. Generated code registers exact managed locals and expression temporaries on an explicit root stack. Exception frames remember root depth so `longjmp` discards roots belonging to unwound C frames.
+
+Set `LOTS_GC_STRESS=1` to collect at managed allocations and `LOTS_GC_STATS=1` to print collection/allocation/live/freed statistics to stderr. These are debugging environment controls, not TypeScript syntax.
+
+Runtime source linking is deterministic. Primitive-only programs retain the small Milestone 0 path. A managed program links the core GC/string/object support bundle; arrays, closures, and exceptions add their corresponding C components when used.
 
 ## Development
 
@@ -59,10 +75,13 @@ npm test
 npm run build
 npm run lint
 npm run format
+npm run test:native-sanitize
 ```
 
-Tests use `node:test` via `tsx` and create isolated native build directories. This project is experimental and its supported subset may change.
+Tests use `node:test` through `tsx`. Native tests build in isolated temporary directories. The sanitizer command uses clang AddressSanitizer and UndefinedBehaviorSanitizer on arrays, nested objects, closures, exceptions, cycles, and GC stress.
+
+Architecture details are in [Milestone 0](docs/architecture/milestone-0.md), [Milestone 1](docs/architecture/milestone-1.md), and the [runtime documentation](docs/runtime/value-model.md).
 
 ## License
 
-LoTS is licensed under the Mozilla Public License 2.0 (MPL-2.0). See `LICENSE`.
+LoTS is licensed under the Mozilla Public License 2.0 (MPL-2.0).

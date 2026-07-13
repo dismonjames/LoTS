@@ -2,15 +2,19 @@ import { constants } from "node:fs";
 import { access, mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import {
   emitC,
   compileC,
+  collectRuntimeFeatures,
   discoverCompiler,
   runProcess,
   type CCompiler,
+  type RuntimeFeature,
 } from "@lots/backend-c";
 import { analyze } from "@lots/frontend";
 import type { LotsDiagnostic } from "@lots/diagnostics";
+import { runtimeSourceNames } from "@lots/runtime-core";
 
 export interface BuildOptions {
   entryPath: string;
@@ -19,6 +23,7 @@ export interface BuildOptions {
   mode: "debug" | "release";
   compiler?: CCompiler | null;
   forceCleanup?: boolean;
+  sanitize?: boolean;
 }
 
 export interface BuildResult {
@@ -52,6 +57,7 @@ export async function buildEntry(options: BuildOptions): Promise<BuildResult> {
       cPath = join(temporaryDirectory, `${defaultName}.c`);
     }
     await writeFile(cPath, emitC(frontend.module), "utf8");
+    const runtime = runtimeFiles(collectRuntimeFeatures(frontend.module));
     const compiler =
       options.compiler === null
         ? undefined
@@ -72,6 +78,9 @@ export async function buildEntry(options: BuildOptions): Promise<BuildResult> {
       outputPath,
       mode: options.mode,
       compiler,
+      runtimeSources: runtime.sources,
+      includePaths: runtime.includePaths,
+      sanitize: options.sanitize ?? process.env.LOTS_SANITIZE === "1",
     });
     if (compiled.exitCode !== 0) {
       await rm(outputPath, { force: true });
@@ -123,6 +132,21 @@ export async function buildEntry(options: BuildOptions): Promise<BuildResult> {
     )
       await rm(cPath, { force: true });
   }
+}
+
+const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
+
+function runtimeFiles(features: ReadonlySet<RuntimeFeature>): {
+  sources: string[];
+  includePaths: string[];
+} {
+  if (features.size === 0) return { sources: [], includePaths: [] };
+  const sourceDirectory = join(repositoryRoot, "runtime", "platform", "src");
+  const names = runtimeSourceNames(features);
+  return {
+    sources: names.map((name) => join(sourceDirectory, name)),
+    includePaths: [join(repositoryRoot, "runtime", "platform", "include")],
+  };
 }
 
 export function checkEntry(entryPath: string): Promise<BuildResult> {

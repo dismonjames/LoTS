@@ -19,6 +19,7 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-confusing-void-expression": "off",
       "@typescript-eslint/no-unnecessary-condition": "off",
+      "@typescript-eslint/only-throw-error": "off",
       "@typescript-eslint/restrict-template-expressions": [
         "error",
         { allowNumber: true },

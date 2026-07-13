@@ -18,6 +18,9 @@ export interface CompileCOptions {
   outputPath: string;
   mode: "debug" | "release";
   compiler?: CCompiler;
+  runtimeSources?: readonly string[];
+  includePaths?: readonly string[];
+  sanitize?: boolean;
 }
 
 export async function discoverCompiler(
@@ -53,13 +56,20 @@ export async function compileC(
     };
   const modeFlags =
     options.mode === "release" ? ["-O2", "-DNDEBUG"] : ["-O0", "-g"];
+  const sanitizerFlags = options.sanitize
+    ? ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
+    : [];
+  const includes = (options.includePaths ?? []).flatMap((path) => ["-I", path]);
   return runProcess(compiler.path, [
     "-std=c11",
     ...modeFlags,
+    ...sanitizerFlags,
     "-Wall",
     "-Wextra",
     "-Wpedantic",
+    ...includes,
     options.sourcePath,
+    ...(options.runtimeSources ?? []),
     "-lm",
     "-o",
     options.outputPath,

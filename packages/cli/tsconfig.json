@@ -6,6 +6,7 @@
     { "path": "../diagnostics" },
     { "path": "../loir" },
     { "path": "../frontend" },
-    { "path": "../backend-c" }
+    { "path": "../backend-c" },
+    { "path": "../../runtime/core" }
   ]
 }

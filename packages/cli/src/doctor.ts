@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { platform, arch, version as nodeVersion, cwd } from "node:process";
 import ts from "typescript";
 import { discoverCompiler, runProcess } from "@lots/backend-c";
@@ -29,6 +30,35 @@ export async function doctor(): Promise<{ ok: boolean; output: string }> {
     detail: platform,
   });
   checks.push({ label: "Architecture", pass: arch === "x64", detail: arch });
+  const runtimeDirectory = fileURLToPath(
+    new URL("../../../runtime/platform/", import.meta.url),
+  );
+  const runtimeFiles = [
+    "include/lots_runtime.h",
+    "src/runtime.c",
+    "src/gc.c",
+    "src/string.c",
+    "src/array.c",
+    "src/object.c",
+    "src/closure.c",
+    "src/exception.c",
+  ];
+  let runtimeReady = true;
+  for (const file of runtimeFiles) {
+    try {
+      await access(join(runtimeDirectory, file), constants.R_OK);
+    } catch {
+      runtimeReady = false;
+      break;
+    }
+  }
+  checks.push({
+    label: "Runtime",
+    pass: runtimeReady,
+    detail: runtimeReady
+      ? runtimeDirectory
+      : "runtime sources missing or unreadable",
+  });
 
   for (const name of ["clang", "gcc"] as const) {
     const compiler = await discoverCompiler({

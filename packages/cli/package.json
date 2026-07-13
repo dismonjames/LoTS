@@ -15,6 +15,7 @@
     "@lots/diagnostics": "0.0.0",
     "@lots/frontend": "0.0.0",
     "@lots/loir": "0.0.0",
+    "@lots/runtime-core": "0.0.0",
     "typescript": "5.9.3"
   },
   "scripts": {

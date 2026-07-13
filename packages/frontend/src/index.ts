@@ -30,11 +30,13 @@ export class OfficialTypeScriptFrontend implements TypeScriptFrontend {
 
     const options: ts.CompilerOptions = {
       target: ts.ScriptTarget.ES2022,
+      lib: ["lib.es2022.d.ts"],
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler,
       strict: true,
       noImplicitAny: true,
       noImplicitReturns: true,
+      useUnknownInCatchVariables: false,
       noEmit: true,
       skipLibCheck: true,
       types: [],
@@ -54,11 +56,23 @@ export class OfficialTypeScriptFrontend implements TypeScriptFrontend {
 
     const boundaryDiagnostic = findModuleBoundaryDiagnostic(sourceFile);
     if (boundaryDiagnostic) return { diagnostics: [boundaryDiagnostic] };
+    const unsupportedDiagnostic = findUnsupportedDiagnostic(sourceFile);
+    if (unsupportedDiagnostic) return { diagnostics: [unsupportedDiagnostic] };
 
     const tsDiagnostics = [
       ...program.getSyntacticDiagnostics(sourceFile),
       ...program.getSemanticDiagnostics(sourceFile),
-    ].map((diagnostic) => convertTypeScriptDiagnostic(diagnostic, sourceFile));
+    ]
+      .filter(
+        (diagnostic) =>
+          !(
+            diagnostic.code === 2584 &&
+            ts
+              .flattenDiagnosticMessageText(diagnostic.messageText, "\n")
+              .includes("console")
+          ),
+      )
+      .map((diagnostic) => convertTypeScriptDiagnostic(diagnostic, sourceFile));
     if (tsDiagnostics.length > 0) return { diagnostics: tsDiagnostics };
 
     const lowerer = new Lowerer(program.getTypeChecker(), sourceFile);
@@ -100,6 +114,78 @@ function findModuleBoundaryDiagnostic(
   return undefined;
 }
 
+function findUnsupportedDiagnostic(
+  sourceFile: ts.SourceFile,
+): LotsDiagnostic | undefined {
+  let result: LotsDiagnostic | undefined;
+  const report = (
+    code: LotsDiagnostic["code"],
+    message: string,
+    node: ts.Node,
+  ): void => {
+    if (result) return;
+    const span = sourceSpan(sourceFile, node);
+    result = {
+      code,
+      message,
+      location: {
+        filePath: span.filePath,
+        line: span.line,
+        column: span.column,
+        length: Math.max(1, span.length),
+        excerpt: sourceFile.text.split(/\r?\n/u)[span.line - 1] ?? "",
+      },
+    };
+  };
+  const visit = (node: ts.Node): void => {
+    if (result) return;
+    if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
+      report("LOTS1020", "classes are not supported in Milestone 1", node);
+      return;
+    }
+    if (ts.isComputedPropertyName(node)) {
+      report("LOTS1024", "computed object properties are not supported", node);
+      return;
+    }
+    if (ts.isSpreadAssignment(node)) {
+      report("LOTS1025", "object spread is not supported", node);
+      return;
+    }
+    if (
+      ts.isMethodDeclaration(node) ||
+      ts.isGetAccessorDeclaration(node) ||
+      ts.isSetAccessorDeclaration(node)
+    ) {
+      report(
+        "LOTS1026",
+        "object method and accessor syntax is not supported",
+        node,
+      );
+      return;
+    }
+    if (node.kind === ts.SyntaxKind.ThisKeyword) {
+      report("LOTS1014", "lexical this is not supported", node);
+      return;
+    }
+    if (ts.isIdentifier(node) && node.text === "arguments") {
+      report("LOTS1015", "arguments is not supported", node);
+      return;
+    }
+    if (
+      ts.canHaveModifiers(node) &&
+      ts
+        .getModifiers(node)
+        ?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+    ) {
+      report("LOTS1017", "async functions are not supported", node);
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return result;
+}
+
 export function analyze(entryPath: string): FrontendResult {
   return new OfficialTypeScriptFrontend().analyze(entryPath);
 }
@@ -125,9 +211,13 @@ function convertTypeScriptDiagnostic(
   const location = file.getLineAndCharacterOfPosition(start);
   const source = readFileSync(file.fileName, "utf8");
   const excerpt = source.split(/\r?\n/u)[location.line] ?? "";
+  const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
+  const closureArity = diagnostic.code === 2554;
   return {
-    code: "LOTS1001",
-    message: `TypeScript TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`,
+    code: closureArity ? "LOTS2005" : "LOTS1001",
+    message: closureArity
+      ? `invalid function or closure arity: ${message}`
+      : `TypeScript TS${diagnostic.code}: ${message}`,
     location: {
       filePath: file.fileName,
       line: location.line + 1,

@@ -74,34 +74,17 @@ test("source span conversion is one-based and precise", () => {
   );
 });
 
-for (const [name, source, expected] of [
-  [
-    "object literal",
-    "const value = { x: 1 };",
-    /unsupported type|unsupported expression/u,
-  ],
-  [
-    "array literal",
-    "const value = [1, 2];",
-    /unsupported type|unsupported expression/u,
-  ],
-  [
-    "arrow function",
-    "const value = (n: number): number => n;",
-    /unsupported type|unsupported expression/u,
-  ],
-  [
-    "general string",
-    "const value = 'hello'; console.log(value);",
-    /unsupported type|strings are only/u,
-  ],
+for (const [name, source] of [
+  ["object literal", "const value = { x: 1 };"],
+  ["array literal", "const value = [1, 2];"],
+  ["arrow function", "const value = (n: number): number => n;"],
+  ["general string", "const value = 'hello'; console.log(value);"],
 ] as const) {
-  test(`unsupported ${name} produces a user diagnostic`, async () => {
+  test(`Milestone 1 lowers ${name} into managed LoIR`, async () => {
     await withSource(source, (path) => {
       const result = analyze(path);
-      assert.equal(result.module, undefined);
-      assert.match(result.diagnostics[0]?.message ?? "", expected);
-      assert.match(result.diagnostics[0]?.code ?? "", /^LOTS[12]/u);
+      assert.ok(result.module);
+      assert.deepEqual(result.diagnostics, []);
     });
   });
 }

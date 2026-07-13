@@ -1,4 +1,12 @@
-export { emitC, escapeCString, sanitizeCIdentifier } from "./emitter.js";
+export {
+  collectRuntimeFeatures,
+  deterministicShapeSymbol,
+  emitC,
+  escapeCString,
+  sanitizeCIdentifier,
+  utf16CodeUnits,
+  type RuntimeFeature,
+} from "./emitter.js";
 export {
   compileC,
   discoverCompiler,

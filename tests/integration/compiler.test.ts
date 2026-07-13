@@ -101,6 +101,17 @@ for (const [name, fixture] of [
   ["object literal", "unsupported-object.ts"],
   ["array literal", "unsupported-array.ts"],
   ["arrow function", "unsupported-arrow.ts"],
+] as const) {
+  test(`Milestone 1 promotes former ${name} fixture`, async () => {
+    const result = await checkEntry(
+      join(process.cwd(), "tests", "fixtures", fixture),
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.diagnostics, []);
+  });
+}
+
+for (const [name, fixture] of [
   ["import", "unsupported-import.ts"],
   ["TypeScript type error", "type-error.ts"],
 ] as const) {
