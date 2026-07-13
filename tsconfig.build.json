@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/diagnostics" },
+    { "path": "./packages/loir" },
+    { "path": "./packages/frontend" },
+    { "path": "./packages/backend-c" },
+    { "path": "./packages/cli" }
+  ]
+}

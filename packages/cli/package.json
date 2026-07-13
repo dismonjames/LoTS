@@ -1,0 +1,23 @@
+{
+  "name": "@lots/cli",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "lots": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@lots/backend-c": "0.0.0",
+    "@lots/diagnostics": "0.0.0",
+    "@lots/frontend": "0.0.0",
+    "@lots/loir": "0.0.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

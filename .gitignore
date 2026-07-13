@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.o
+*.obj
+*.exe
+.lots-cache/
+*.tsbuildinfo

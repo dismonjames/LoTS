@@ -1,0 +1,19 @@
+{
+  "name": "@lots/frontend",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": "./dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@lots/diagnostics": "0.0.0",
+    "@lots/loir": "0.0.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}
