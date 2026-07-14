@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/module-graph",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/module-graph.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [{ "path": "../module-resolver" }]
+}

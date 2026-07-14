@@ -1,0 +1,6 @@
+{
+  "name": "lots-commonjs-fixture",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "main": "./index.js"
+}

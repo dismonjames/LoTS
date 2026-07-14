@@ -1,6 +1,15 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/frontend",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/frontend.tsbuildinfo"
+  },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../diagnostics" }, { "path": "../loir" }]
+  "references": [
+    { "path": "../diagnostics" },
+    { "path": "../loir" },
+    { "path": "../module-graph" }
+  ]
 }

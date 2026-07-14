@@ -4,8 +4,11 @@
     { "path": "./runtime/core" },
     { "path": "./packages/diagnostics" },
     { "path": "./packages/loir" },
+    { "path": "./packages/module-resolver" },
+    { "path": "./packages/module-graph" },
     { "path": "./packages/frontend" },
     { "path": "./packages/backend-c" },
+    { "path": "./packages/compiler" },
     { "path": "./packages/cli" }
   ]
 }

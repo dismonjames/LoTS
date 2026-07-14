@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/diagnostics",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/diagnostics.tsbuildinfo"
+  },
   "include": ["src/**/*.ts"]
 }

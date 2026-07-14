@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/compiler",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/compiler.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../diagnostics" },
+    { "path": "../frontend" },
+    { "path": "../backend-c" },
+    { "path": "../../runtime/core" }
+  ]
+}

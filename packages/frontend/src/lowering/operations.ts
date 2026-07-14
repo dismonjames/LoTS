@@ -28,7 +28,7 @@ import {
   type LoValueSymbol,
   type LoVariable,
 } from "@lots/loir";
-import { sourceSpan, type FrontendResult } from "../index.js";
+import { sourceSpan } from "../adapter/source-span.js";
 import {
   isBoxedType,
   isDynamicOperationType,
@@ -51,10 +51,11 @@ class LoweringFailure extends Error {
   }
 }
 
-import type { Lowerer } from "../lowerer.js";
+import type { LoweringContext } from "./context.js";
+import { binaryOperator, isAssignmentToken } from "./syntax.js";
 
 export function lowerBinary(
-  context: Lowerer,
+  context: LoweringContext,
   node: ts.BinaryExpression,
 ): LoExpression {
   if (isAssignmentToken(node.operatorToken.kind)) {
@@ -83,7 +84,7 @@ export function lowerBinary(
       span: sourceSpan(context.source, node),
     };
   }
-  const operator = binaryOperator(node.operatorToken.kind, node, (message) =>
+  const operator = binaryOperator(node.operatorToken.kind, (message) =>
     context.fail("LOTS1007", message, node),
   );
   const left = context.lowerExpression(node.left);
@@ -153,189 +154,8 @@ export function lowerBinary(
   };
 }
 
-export function lowerCall(
-  context: Lowerer,
-  node: ts.CallExpression,
-): LoExpression {
-  if (context.isConsoleLog(node)) {
-    context.fail(
-      "LOTS1008",
-      "console.log is only supported as a standalone statement",
-      node,
-    );
-  }
-  if (
-    ts.isPropertyAccessExpression(node.expression) &&
-    ts.isIdentifier(node.expression.expression) &&
-    node.expression.expression.text === "Array" &&
-    node.expression.name.text === "isArray"
-  ) {
-    if (node.arguments.length !== 1 || !node.arguments[0])
-      context.fail("LOTS2005", "Array.isArray expects one argument", node);
-    return {
-      kind: "type-test",
-      expected: "array",
-      value: context.lowerExpression(node.arguments[0]),
-      type: BOOLEAN_TYPE,
-      span: sourceSpan(context.source, node),
-    };
-  }
-  if (
-    ts.isPropertyAccessExpression(node.expression) &&
-    ts.isIdentifier(node.expression.expression) &&
-    node.expression.expression.text === "JSON" &&
-    (node.expression.name.text === "parse" ||
-      node.expression.name.text === "stringify")
-  ) {
-    if (node.arguments.length !== 1 || !node.arguments[0])
-      context.fail(
-        "LOTS1039",
-        "JSON operations accept exactly one argument",
-        node,
-      );
-    return {
-      kind: "json",
-      operation: node.expression.name.text,
-      value: context.lowerExpression(node.arguments[0]),
-      type:
-        node.expression.name.text === "parse"
-          ? { kind: "any" }
-          : { kind: "union", members: [STRING_TYPE, UNDEFINED_TYPE] },
-      span: sourceSpan(context.source, node),
-    };
-  }
-  if (
-    ts.isPropertyAccessExpression(node.expression) &&
-    node.expression.name.text === "push"
-  ) {
-    const array = context.lowerExpression(node.expression.expression);
-    context.requireKind(
-      array.type,
-      "array",
-      node.expression.expression,
-      "array push",
-    );
-    if (node.arguments.length !== 1)
-      context.fail("LOTS1027", "array.push requires one argument", node);
-    const argument = node.arguments[0];
-    if (!argument || array.type.kind !== "array")
-      context.internal("array.push lowering failed", node);
-    const value = context.lowerExpression(argument);
-    context.requireCompatible(array.type.elementType, value.type, argument);
-    return {
-      kind: "array-push",
-      array,
-      value,
-      type: NUMBER_TYPE,
-      span: sourceSpan(context.source, node),
-    };
-  }
-  if (ts.isIdentifier(node.expression)) {
-    const symbol = context.symbolAt(node.expression);
-    const direct = context.directFunctions.get(symbol);
-    if (direct) {
-      const args = context.lowerArguments(
-        node,
-        direct.parameters.map((parameter) => parameter.type),
-        direct.name,
-      );
-      return {
-        kind: "call",
-        functionId: direct.id,
-        cName: direct.cName,
-        arguments: args,
-        type: direct.returnType,
-        span: sourceSpan(context.source, node),
-      };
-    }
-  }
-  const callee = context.lowerExpression(node.expression);
-  if (isDynamicOperationType(callee.type)) {
-    return {
-      kind: "dynamic-call",
-      callee,
-      arguments: node.arguments.map((argument) =>
-        context.lowerExpression(argument),
-      ),
-      type: context.mapType(
-        context.checker.getTypeAtLocation(node),
-        node,
-        true,
-      ),
-      span: sourceSpan(context.source, node),
-    };
-  }
-  context.requireKind(
-    callee.type,
-    "function",
-    node.expression,
-    "indirect call",
-  );
-  if (callee.type.kind !== "function")
-    context.internal("function type narrowing failed", node);
-  const args = context.lowerArguments(node, callee.type.parameters, "closure");
-  return {
-    kind: "indirect-call",
-    callee,
-    arguments: args,
-    type: callee.type.returnType,
-    span: sourceSpan(context.source, node),
-  };
-}
-
-export function lowerArguments(
-  context: Lowerer,
-  node: ts.CallExpression,
-  parameters: LoType[],
-  name: string,
-): LoExpression[] {
-  if (node.arguments.length !== parameters.length) {
-    context.fail(
-      "LOTS2005",
-      `${name} expects ${parameters.length} arguments, got ${node.arguments.length}`,
-      node,
-    );
-  }
-  return node.arguments.map((argument, index) => {
-    const expected = parameters[index];
-    if (!expected) context.internal("call parameter missing", node);
-    const value = context.lowerExpression(argument);
-    context.requireCompatible(expected, value.type, argument);
-    return value;
-  });
-}
-
-export function lowerNew(
-  context: Lowerer,
-  node: ts.NewExpression,
-): LoExpression {
-  if (ts.isIdentifier(node.expression) && node.expression.text === "Error") {
-    if (!node.arguments || node.arguments.length !== 1 || !node.arguments[0]) {
-      context.fail("LOTS1028", "new Error requires one string argument", node);
-    }
-    const message = context.lowerExpression(node.arguments[0]);
-    context.requireKind(
-      message.type,
-      "string",
-      node.arguments[0],
-      "Error message",
-    );
-    return {
-      kind: "new-error",
-      message,
-      type: VALUE_TYPE,
-      span: sourceSpan(context.source, node),
-    };
-  }
-  return context.fail(
-    "LOTS1020",
-    "constructors and classes are not supported",
-    node,
-  );
-}
-
 export function lowerUpdate(
-  context: Lowerer,
+  context: LoweringContext,
   operand: ts.Expression,
   token: ts.SyntaxKind,
   prefix: boolean,
@@ -379,7 +199,7 @@ export function lowerUpdate(
 }
 
 export function closureExpression(
-  context: Lowerer,
+  context: LoweringContext,
   fn: LoFunction,
   node: ts.Node,
 ): LoExpression {
@@ -399,12 +219,13 @@ export function closureExpression(
 }
 
 export function targetFor(
-  context: Lowerer,
+  context: LoweringContext,
   symbol: ts.Symbol,
   value: LoValueSymbol,
 ): LoTarget {
   const access: LoAccess =
-    context.currentInfo && context.currentInfo.captureSymbols.includes(symbol)
+    context.currentInfo?.fn.closure &&
+    context.currentInfo.captureSymbols.includes(symbol)
       ? {
           kind: "capture",
           index: context.currentInfo.captureSymbols.indexOf(symbol),
@@ -413,7 +234,10 @@ export function targetFor(
   return { symbol: value, access };
 }
 
-export function resolveTarget(context: Lowerer, node: ts.Identifier): LoTarget {
+export function resolveTarget(
+  context: LoweringContext,
+  node: ts.Identifier,
+): LoTarget {
   const symbol = context.symbolAt(node);
   const value = context.values.get(symbol);
   if (!value)
@@ -426,7 +250,7 @@ export function resolveTarget(context: Lowerer, node: ts.Identifier): LoTarget {
 }
 
 export function functionType(
-  context: Lowerer,
+  context: LoweringContext,
   node: FunctionNode,
 ): LoFunctionType {
   const signature = context.checker.getSignatureFromDeclaration(node);
@@ -447,116 +271,4 @@ export function functionType(
       true,
     ),
   };
-}
-
-function isFunctionNode(node: ts.Node): node is FunctionNode {
-  return (
-    ts.isFunctionDeclaration(node) ||
-    ts.isFunctionExpression(node) ||
-    ts.isArrowFunction(node)
-  );
-}
-
-function functionName(node: FunctionNode, ordinal: number): string {
-  if (
-    (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) &&
-    node.name
-  )
-    return node.name.text;
-  if (
-    ts.isVariableDeclaration(node.parent) &&
-    ts.isIdentifier(node.parent.name)
-  )
-    return node.parent.name.text;
-  return `anonymous_${ordinal}`;
-}
-
-function propertyName(name: ts.PropertyName): string {
-  if (
-    ts.isIdentifier(name) ||
-    ts.isStringLiteral(name) ||
-    ts.isNumericLiteral(name)
-  )
-    return name.text;
-  throw new LoweringFailure({
-    code: "LOTS1024",
-    message: "computed object properties are not supported",
-  });
-}
-
-function typeName(type: LoType): string {
-  if (type.kind === "array") return `${typeName(type.elementType)}[]`;
-  if (type.kind === "object") return type.shapeId;
-  if (type.kind === "function") return "function";
-  return type.kind;
-}
-
-function sanitizeIdentifier(name: string): string {
-  const sanitized = name.replace(/[^A-Za-z0-9_]/gu, "_");
-  return /^[A-Za-z_]/u.test(sanitized) ? sanitized : `_${sanitized}`;
-}
-
-function syntaxName(kind: ts.SyntaxKind): string {
-  return ts.SyntaxKind[kind].replace(/([a-z])([A-Z])/gu, "$1 $2").toLowerCase();
-}
-
-function isAssignmentToken(kind: ts.SyntaxKind): boolean {
-  return (
-    kind === ts.SyntaxKind.EqualsToken ||
-    kind === ts.SyntaxKind.PlusEqualsToken ||
-    kind === ts.SyntaxKind.MinusEqualsToken ||
-    kind === ts.SyntaxKind.AsteriskEqualsToken ||
-    kind === ts.SyntaxKind.SlashEqualsToken
-  );
-}
-
-function assignmentOperator(kind: ts.SyntaxKind): LoAssignmentOperator {
-  const values = new Map<ts.SyntaxKind, LoAssignmentOperator>([
-    [ts.SyntaxKind.EqualsToken, "="],
-    [ts.SyntaxKind.PlusEqualsToken, "+="],
-    [ts.SyntaxKind.MinusEqualsToken, "-="],
-    [ts.SyntaxKind.AsteriskEqualsToken, "*="],
-    [ts.SyntaxKind.SlashEqualsToken, "/="],
-  ]);
-  const value = values.get(kind);
-  if (!value) throw new Error(`invalid assignment token ${kind}`);
-  return value;
-}
-
-function unaryOperator(
-  kind: ts.PrefixUnaryOperator,
-  unsupported: () => never,
-): "!" | "+" | "-" {
-  if (kind === ts.SyntaxKind.ExclamationToken) return "!";
-  if (kind === ts.SyntaxKind.PlusToken) return "+";
-  if (kind === ts.SyntaxKind.MinusToken) return "-";
-  return unsupported();
-}
-
-function binaryOperator(
-  kind: ts.SyntaxKind,
-  _node: ts.Node,
-  unsupported: (message: string) => never,
-): LoBinaryOperator {
-  const values = new Map<ts.SyntaxKind, LoBinaryOperator>([
-    [ts.SyntaxKind.PlusToken, "+"],
-    [ts.SyntaxKind.MinusToken, "-"],
-    [ts.SyntaxKind.AsteriskToken, "*"],
-    [ts.SyntaxKind.SlashToken, "/"],
-    [ts.SyntaxKind.PercentToken, "%"],
-    [ts.SyntaxKind.EqualsEqualsEqualsToken, "==="],
-    [ts.SyntaxKind.ExclamationEqualsEqualsToken, "!=="],
-    [ts.SyntaxKind.LessThanToken, "<"],
-    [ts.SyntaxKind.LessThanEqualsToken, "<="],
-    [ts.SyntaxKind.GreaterThanToken, ">"],
-    [ts.SyntaxKind.GreaterThanEqualsToken, ">="],
-    [ts.SyntaxKind.AmpersandAmpersandToken, "&&"],
-    [ts.SyntaxKind.BarBarToken, "||"],
-  ]);
-  const value = values.get(kind);
-  if (!value)
-    return unsupported(
-      `unsupported binary operator: ${ts.tokenToString(kind) ?? syntaxName(kind)}`,
-    );
-  return value;
 }

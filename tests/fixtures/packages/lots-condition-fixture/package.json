@@ -1,0 +1,12 @@
+{
+  "name": "lots-condition-fixture",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "lots": "./src/lots.ts",
+      "import": "./src/import.js",
+      "default": "./src/default.js"
+    }
+  }
+}

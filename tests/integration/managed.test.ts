@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import ts from "typescript";
-import { buildEntry, checkEntry } from "../../packages/cli/dist/compiler.js";
+import { buildEntry, checkEntry } from "@lots/compiler";
 
 async function runNative(
   source: string,
@@ -254,7 +254,7 @@ for (const [name, source, code] of [
   [
     "unsupported import",
     `import { value } from "./other.js"; console.log(value);`,
-    "LOTS1002",
+    "LOTS5001",
   ],
 ] as const) {
   test(`managed diagnostic: ${name}`, async () => {

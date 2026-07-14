@@ -2,19 +2,19 @@
   "name": "@lots/cli",
   "version": "0.0.0",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "../../.build/packages/cli/index.js",
+  "types": "./src/index.ts",
   "bin": {
-    "lots": "./dist/index.js"
+    "lots": "../../.build/packages/cli/index.js"
   },
-  "files": [
-    "dist"
-  ],
   "dependencies": {
     "@lots/backend-c": "0.0.0",
+    "@lots/compiler": "0.0.0",
     "@lots/diagnostics": "0.0.0",
     "@lots/frontend": "0.0.0",
     "@lots/loir": "0.0.0",
+    "@lots/module-graph": "0.0.0",
+    "@lots/module-resolver": "0.0.0",
     "@lots/runtime-core": "0.0.0",
     "typescript": "5.9.3"
   },

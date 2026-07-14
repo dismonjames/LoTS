@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { discoverCompiler } from "@lots/backend-c";
-import { buildEntry } from "../../packages/cli/dist/compiler.js";
+import { buildEntry } from "@lots/compiler";
 
 const enabled = process.env.LOTS_SANITIZE === "1";
 
@@ -39,6 +39,48 @@ test(
         const entry = join(directory, `fixture-${index}.ts`);
         const output = join(directory, `fixture-${index}`);
         await writeFile(entry, source, "utf8");
+        const built = await buildEntry({
+          entryPath: entry,
+          outputPath: output,
+          mode: "debug",
+          compiler,
+          sanitize: true,
+        });
+        assert.equal(built.exitCode, 0, JSON.stringify(built.diagnostics));
+        const execution = await new Promise<{ code: number; stderr: string }>(
+          (resolve, reject) => {
+            const child = spawn(output, [], {
+              env: {
+                ...process.env,
+                LOTS_GC_STRESS: "1",
+                ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1",
+                UBSAN_OPTIONS: "halt_on_error=1",
+              },
+              stdio: "pipe",
+            });
+            let stderr = "";
+            child.stderr.on(
+              "data",
+              (chunk: Buffer) => (stderr += chunk.toString()),
+            );
+            child.on("error", reject);
+            child.on("close", (code) => resolve({ code: code ?? 1, stderr }));
+          },
+        );
+        assert.equal(execution.code, 0, execution.stderr);
+        assert.doesNotMatch(
+          execution.stderr,
+          /AddressSanitizer|runtime error:/u,
+        );
+      }
+      const moduleEntries = [
+        "examples/modules/main.ts",
+        "examples/module-cycle/main.ts",
+        "examples/package-resolution/main.ts",
+        "tests/fixtures/module-sanitize/main.ts",
+      ];
+      for (const [index, entry] of moduleEntries.entries()) {
+        const output = join(directory, `module-${index}`);
         const built = await buildEntry({
           entryPath: entry,
           outputPath: output,

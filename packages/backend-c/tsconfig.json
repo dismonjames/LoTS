@@ -1,6 +1,11 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/backend-c",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/backend-c.tsbuildinfo"
+  },
   "include": ["src/**/*.ts"],
   "references": [{ "path": "../diagnostics" }, { "path": "../loir" }]
 }

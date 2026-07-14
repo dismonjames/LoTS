@@ -2,15 +2,13 @@
   "name": "@lots/frontend",
   "version": "0.0.0",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": "./dist/index.js",
-  "files": [
-    "dist"
-  ],
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": "./src/index.ts",
   "dependencies": {
     "@lots/diagnostics": "0.0.0",
     "@lots/loir": "0.0.0",
+    "@lots/module-graph": "0.0.0",
     "typescript": "5.9.3"
   },
   "scripts": {

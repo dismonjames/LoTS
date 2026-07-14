@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/module-resolver",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/module-resolver.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"]
+}

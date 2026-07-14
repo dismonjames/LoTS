@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildEntry, checkEntry } from "../../packages/cli/dist/compiler.js";
+import { buildEntry, checkEntry } from "@lots/compiler";
 import ts from "typescript";
 
 export async function runNative(
@@ -48,6 +48,34 @@ export async function diagnosticFor(source: string) {
     const entry = join(directory, "program.ts");
     await writeFile(entry, source, "utf8");
     return await checkEntry(entry);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+export async function compileFixture(entryPath: string): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), "lots-fixture-test-"));
+  try {
+    const output = join(directory, "program");
+    const built = await buildEntry({
+      entryPath,
+      outputPath: output,
+      mode: "release",
+    });
+    assert.equal(built.exitCode, 0, JSON.stringify(built.diagnostics));
+    return await new Promise<string>((resolve, reject) => {
+      const child = spawn(output, [], { stdio: "pipe" });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
+      child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+      child.on("error", reject);
+      child.on("close", (code) =>
+        code === 0
+          ? resolve(stdout)
+          : reject(new Error(stderr || `native fixture exited ${code}`)),
+      );
+    });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

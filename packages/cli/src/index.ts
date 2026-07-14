@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { formatDiagnostics } from "@lots/diagnostics";
-import { buildEntry, checkEntry, runEntry } from "./compiler.js";
+import { buildEntry, checkEntry, runEntry } from "@lots/compiler";
 import { doctor } from "./doctor.js";
+import {
+  parseArgs,
+  type ParsedArguments,
+} from "./arguments/parse-arguments.js";
+import { inspectGraph, inspectResolution } from "./commands/inspect-command.js";
 
 const USAGE = `Usage:
   lots build <entry.ts> [-o <path>] [--emit-c] [--debug | --release]
@@ -9,16 +14,19 @@ const USAGE = `Usage:
   lots check <entry.ts>
   lots doctor`;
 
-interface Parsed {
-  command: "build" | "run" | "check" | "doctor";
-  entry?: string;
-  output?: string;
-  emitC: boolean;
-  mode: "debug" | "release";
-}
-
 async function main(argv: string[]): Promise<number> {
-  let parsed: Parsed;
+  if (argv[0] === "inspect") {
+    const json = argv.includes("--json");
+    if (argv[1] === "graph" && argv[2])
+      process.stdout.write(`${inspectGraph(argv[2], json)}\n`);
+    else if (argv[1] === "resolution" && argv[2] && argv.includes("--from")) {
+      const from = argv[argv.indexOf("--from") + 1];
+      if (!from) return 2;
+      process.stdout.write(`${inspectResolution(argv[2], from, json)}\n`);
+    } else return 2;
+    return 0;
+  }
+  let parsed: ParsedArguments;
   try {
     parsed = parseArgs(argv);
   } catch (error) {
@@ -56,51 +64,6 @@ async function main(argv: string[]): Promise<number> {
     if (result.cPath) process.stdout.write(`Emitted C ${result.cPath}\n`);
   }
   return result.exitCode;
-}
-
-function parseArgs(argv: string[]): Parsed {
-  const command = argv[0];
-  if (
-    command !== "build" &&
-    command !== "run" &&
-    command !== "check" &&
-    command !== "doctor"
-  )
-    throw new Error(
-      command ? `unknown command: ${command}` : "missing command",
-    );
-  if (command === "doctor") {
-    if (argv.length !== 1) throw new Error("doctor does not accept arguments");
-    return { command, emitC: false, mode: "debug" };
-  }
-  const entry = argv[1];
-  if (!entry || entry.startsWith("-"))
-    throw new Error(`${command} requires an entry TypeScript file`);
-  let output: string | undefined;
-  let emitC = false;
-  let debug = false;
-  let release = false;
-  for (let index = 2; index < argv.length; index++) {
-    const argument = argv[index];
-    if (argument === "-o" || argument === "--output") {
-      output = argv[++index];
-      if (!output) throw new Error(`${argument} requires a path`);
-    } else if (argument === "--emit-c") emitC = true;
-    else if (argument === "--debug") debug = true;
-    else if (argument === "--release") release = true;
-    else throw new Error(`unknown option: ${argument}`);
-  }
-  if (debug && release)
-    throw new Error("--debug and --release are mutually exclusive");
-  if (command !== "build" && (output || emitC))
-    throw new Error(`${command} does not support build output options`);
-  return {
-    command,
-    entry,
-    ...(output ? { output } : {}),
-    emitC,
-    mode: release ? "release" : "debug",
-  };
 }
 
 main(process.argv.slice(2))

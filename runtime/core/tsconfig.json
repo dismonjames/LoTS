@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/runtime/core",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/runtime-core.tsbuildinfo"
+  },
   "include": ["src/**/*.ts"]
 }

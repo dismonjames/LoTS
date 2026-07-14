@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "composite": true, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "../../.build/packages/loir",
+    "tsBuildInfoFile": "../../.build/tsbuildinfo/loir.tsbuildinfo"
+  },
   "include": ["src/**/*.ts"]
 }

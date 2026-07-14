@@ -1,0 +1,15 @@
+# Milestone 3 — Native Module Graph and Package Resolution
+
+Milestone 3 turns the single-file compiler into a deterministic whole-program static ESM compiler. `@lots/module-resolver` wraps official TypeScript configuration and resolution. `@lots/module-graph` assigns canonical modules stable traversal IDs, links imports to original export identities, finds strongly connected components, plans dependency-first evaluation, and produces one source program for typed LoIR lowering and one C11 translation unit.
+
+The graph separates discovery, export collection, recursive re-export resolution, star ambiguity detection, cycle analysis, runtime binding state, and conservative shaking. Named and renamed re-exports retain the original storage identity. Star exports omit `default`; explicit exports win; the same origin reached twice is not ambiguous, while distinct origins under one name produce `LOTS5001` diagnostics.
+
+Module state is represented as uninstantiated/instantiated/evaluating/evaluated/failed planning states. Generated binding metadata has an explicit initialization flag. Imported non-function reads use deterministic reader functions; an uninitialized read throws a catchable Error value with `Cannot access '<name>' before initialization`. Top-level function declarations use direct native symbols so supported cyclic function calls are available during instantiation. The runtime value is ReferenceError-like in behavior/message; a distinct public `ReferenceError` constructor is not exposed yet.
+
+The resolver supports `.ts`, `.mts`, `.js`, `.mjs`, declaration metadata, relative `.js`→`.ts` authoring, upward `node_modules`, scoped packages, exact/simple-star subpaths, `exports`, package-local `#imports`, and conditions in `lots`, `import`, `node`, `default` priority. A declaration selected for types can be paired with the package's runtime target. CommonJS and blocked/escaping targets are diagnosed.
+
+The real registry target is exactly `@typen/nullish@0.2.0`: one audited, dependency-free ESM runtime file with two nullish predicates. No third-party source is modified. `arrify@3.0.0` needs iterator/Symbol/spread semantics, and `just-is-empty@3.4.1` needs prototype-based built-ins and broader collection semantics, so both remain rejected.
+
+Shaking is correctness-first. Only entry-reachable runtime modules are discovered; type-only imports have no runtime edge. Unused exported literal declarations may be removed when they have no local reference. Calls, JSON work, throws, dynamic uncertainty, and all other questionable initializers/statements remain. Inspection output records retained modules/exports, removed pure exports, side-effect count, SCCs, evaluation order, and package metadata.
+
+The next milestone may replace the source-linking boundary with first-class per-module LoIR evaluation functions, add a distinct native ReferenceError constructor/name, broaden safe shaking, and cover more ESM/package-map edge cases. It will not imply CommonJS, Node API, async module, or full npm compatibility.

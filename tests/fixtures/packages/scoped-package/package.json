@@ -1,0 +1,9 @@
+{
+  "name": "@lots-fixtures/scoped",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./subpath": "./src/subpath.ts"
+  }
+}

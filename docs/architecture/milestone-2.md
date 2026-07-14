@@ -8,4 +8,4 @@ Runtime modules separate value/truthiness, operators, calls, dynamic objects, er
 
 All managed arguments and allocating expression results use the existing exact root stack. Dictionary keys/values, JSON containers, closure arguments, and exception payloads participate in precise tracing. JSON recursion is limited to 256 levels.
 
-Milestone 2 remains single-file and Linux x86-64 only. Prototype chains, descriptors, accessors, proxies, classes, symbols, bigint, object primitive coercion, loose equality, async execution, modules, and source evaluation remain outside the supported boundary.
+Milestone 2 was the final single-file baseline. Milestone 3 preserves this dynamic native core while adding static whole-program ESM linking. Prototype chains, descriptors, accessors, proxies, classes, symbols, bigint, object primitive coercion, loose equality, async execution, and source evaluation remain outside the supported boundary.

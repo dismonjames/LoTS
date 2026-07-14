@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "bin": {
-    "lots": "./packages/cli/dist/index.js"
+    "lots": "./.build/packages/cli/index.js"
   },
   "workspaces": [
     "packages/*",
-    "runtime/core"
+    "runtime/core",
+    "tests/fixtures/packages/*"
   ],
   "engines": {
     "node": ">=24"
@@ -19,9 +20,11 @@
     "test": "npm run build && tsx --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "test:native-sanitize": "npm run build && LOTS_SANITIZE=1 tsx --test tests/integration/sanitize.test.ts",
     "audit:source-size": "tsx scripts/audit-source-size.ts",
+    "audit:architecture": "tsx scripts/audit-architecture.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "lots": "tsx packages/cli/src/index.ts"
+    "lots": "tsx packages/cli/src/index.ts",
+    "verify": "npm run check && npm test && npm run build && npm run lint && npm run audit:architecture && npm run audit:source-size"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -31,5 +34,10 @@
     "tsx": "4.23.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.63.0"
+  },
+  "dependencies": {
+    "@lots-fixtures/scoped": "1.0.0",
+    "@typen/nullish": "0.2.0",
+    "lots-exports-fixture": "1.0.0"
   }
 }

@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ts from "typescript";
-import { buildEntry, checkEntry } from "../../packages/cli/dist/compiler.js";
+import { buildEntry, checkEntry } from "@lots/compiler";
 import { runProcess, discoverCompiler } from "@lots/backend-c";
 
 async function compileAndRun(

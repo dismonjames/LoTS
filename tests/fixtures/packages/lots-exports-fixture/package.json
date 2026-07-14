@@ -1,0 +1,21 @@
+{
+  "name": "lots-exports-fixture",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./subpath": {
+      "lots": "./src/subpath-lots.ts",
+      "import": "./src/subpath-import.js",
+      "default": "./src/subpath-default.js"
+    },
+    "./features/*": "./src/features/*.ts",
+    "./blocked": null
+  },
+  "imports": {
+    "#internal": {
+      "lots": "./src/internal.ts",
+      "default": "./src/internal-default.js"
+    }
+  }
+}
