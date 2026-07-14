@@ -140,8 +140,84 @@ function findUnsupportedDiagnostic(
   const visit = (node: ts.Node): void => {
     if (result) return;
     if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
-      report("LOTS1020", "classes are not supported in Milestone 1", node);
+      report("LOTS1020", "classes are not supported", node);
       return;
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      if (node.expression.text === "eval") {
+        report(
+          "LOTS1040",
+          "eval requires an interpreter and is not supported",
+          node,
+        );
+        return;
+      }
+      if (node.expression.text === "Symbol") {
+        report(
+          "LOTS1032",
+          "symbol values and property keys are not supported",
+          node,
+        );
+        return;
+      }
+      if (node.expression.text === "Proxy") {
+        report("LOTS1037", "Proxy is not supported", node);
+        return;
+      }
+    }
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      (node.expression.text === "Function" || node.expression.text === "Proxy")
+    ) {
+      report(
+        node.expression.text === "Function" ? "LOTS1041" : "LOTS1037",
+        node.expression.text === "Function"
+          ? "new Function requires source evaluation and is not supported"
+          : "Proxy is not supported",
+        node,
+      );
+      return;
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      ts.isIdentifier(node.expression.expression) &&
+      node.expression.expression.text === "Object" &&
+      (node.expression.name.text === "setPrototypeOf" ||
+        node.expression.name.text === "defineProperty")
+    ) {
+      report(
+        "LOTS1036",
+        "prototype and property descriptor operations are not supported",
+        node,
+      );
+      return;
+    }
+    if (ts.isBinaryExpression(node)) {
+      if (
+        node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken ||
+        node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsToken
+      ) {
+        report(
+          "LOTS1030",
+          "loose equality is not supported; use === or !==",
+          node,
+        );
+        return;
+      }
+      if (
+        node.operatorToken.kind === ts.SyntaxKind.AmpersandToken ||
+        node.operatorToken.kind === ts.SyntaxKind.BarToken ||
+        node.operatorToken.kind === ts.SyntaxKind.CaretToken ||
+        node.operatorToken.kind === ts.SyntaxKind.LessThanLessThanToken ||
+        node.operatorToken.kind === ts.SyntaxKind.GreaterThanGreaterThanToken ||
+        node.operatorToken.kind ===
+          ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken
+      ) {
+        report("LOTS1031", "bitwise operators are not supported", node);
+        return;
+      }
     }
     if (ts.isComputedPropertyName(node)) {
       report("LOTS1024", "computed object properties are not supported", node);

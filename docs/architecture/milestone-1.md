@@ -29,3 +29,5 @@ Primitive-only programs do not link the managed runtime. Any managed program lin
 ## Boundary
 
 Milestone 1 intentionally omits dynamic property names, prototypes, classes, broad JavaScript coercion/dynamic types, general array/string methods, module linking, async/generators, weak references/finalizers, concurrent/moving/generational GC, optimizers, non-Linux targets, and full JavaScript or TypeScript compatibility. A later milestone can widen these semantics only through explicit typed LoIR/runtime contracts.
+
+Milestone 2 widens that boundary through explicit boxed LoIR nodes and native runtime helpers; this document remains the historical description of the fixed-shape Managed Runtime Core.

@@ -26,6 +26,12 @@ test(
       `try { throw "failure"; } catch (error) { console.log(error); } finally { console.log("cleanup"); }`,
       `interface Node { next: Node | null } const node: Node = { next: null }; node.next = node; console.log("cycle");`,
       `for (let index = 0; index < 500; index++) { const text = "garbage" + " text"; const values = [text]; const object = { values }; } console.log("stress");`,
+      `const a:any=8; const b:any=2; console.log(a+b); console.log(a/b);`,
+      `const values:any[]=[1,"two",true,null]; values.push({active:true}); console.log(values[4].active);`,
+      `const object:any={fixed:1}; object.a=2; object.b=3; object.c=4; delete object.a; console.log(object.c);`,
+      `const fn:any=(n:number)=>n+1; console.log(fn(10)); try { const bad:any=1; bad(); } catch(error) { console.log(error.message); }`,
+      `const value:any=JSON.parse("{\\"items\\":[1,2],\\"ok\\":true}"); console.log(JSON.stringify(value));`,
+      `const cycle:any={}; cycle.self=cycle; try { JSON.stringify(cycle); } catch(error) { console.log(error.message); }`,
     ];
     const directory = await mkdtemp(join(tmpdir(), "lots-sanitize-"));
     try {

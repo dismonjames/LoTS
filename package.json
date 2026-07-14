@@ -18,6 +18,7 @@
     "check": "tsc -b tsconfig.build.json --pretty false",
     "test": "npm run build && tsx --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "test:native-sanitize": "npm run build && LOTS_SANITIZE=1 tsx --test tests/integration/sanitize.test.ts",
+    "audit:source-size": "tsx scripts/audit-source-size.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "lots": "tsx packages/cli/src/index.ts"

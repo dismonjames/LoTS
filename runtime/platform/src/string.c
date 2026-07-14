@@ -80,6 +80,15 @@ bool lots_string_equal(LotsValue left, LotsValue right) {
          (a->length == 0U || memcmp(a->data, b->data, a->length * sizeof(*a->data)) == 0);
 }
 
+bool lots_string_equal_ascii(LotsValue value, const char *text) {
+  LotsString *string = lots_as_string(value);
+  size_t length = strlen(text);
+  if (string->length != length) return false;
+  for (size_t i = 0U; i < length; ++i)
+    if (string->data[i] != (uint8_t)text[i]) return false;
+  return true;
+}
+
 double lots_string_length(LotsValue value) { return (double)lots_as_string(value)->length; }
 
 static void lots_write_utf8(uint32_t point) {

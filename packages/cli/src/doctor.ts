@@ -42,6 +42,17 @@ export async function doctor(): Promise<{ ok: boolean; output: string }> {
     "src/object.c",
     "src/closure.c",
     "src/exception.c",
+    "include/lots_value.h",
+    "include/lots_dynamic.h",
+    "include/lots_json.h",
+    "include/lots_type_error.h",
+    "src/dynamic_value.c",
+    "src/dynamic_operator.c",
+    "src/dynamic_object.c",
+    "src/dynamic_call.c",
+    "src/type_error.c",
+    "src/json_parse.c",
+    "src/json_stringify.c",
   ];
   let runtimeReady = true;
   for (const file of runtimeFiles) {

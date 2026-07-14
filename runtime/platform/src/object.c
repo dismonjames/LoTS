@@ -26,12 +26,16 @@ LotsValue lots_object_new(const LotsShape *shape, const LotsValue *values) {
     exit(4);
   }
   object->slots = shape->slot_count == 0U ? NULL : malloc(shape->slot_count * sizeof(*object->slots));
-  if (shape->slot_count > 0U && object->slots == NULL) {
+  object->present = shape->slot_count == 0U ? NULL : malloc(shape->slot_count * sizeof(*object->present));
+  if (shape->slot_count > 0U && (object->slots == NULL || object->present == NULL)) {
     fputs("LoTS runtime fatal: object slot allocation failed\n", stderr);
     exit(4);
   }
-  for (size_t i = 0U; i < shape->slot_count; ++i) object->slots[i] = values[i];
-  size_t bytes = shape->slot_count * sizeof(*object->slots);
+  for (size_t i = 0U; i < shape->slot_count; ++i) {
+    object->slots[i] = values[i];
+    object->present[i] = true;
+  }
+  size_t bytes = shape->slot_count * (sizeof(*object->slots) + sizeof(*object->present));
   object->header.size += bytes;
   lots_runtime_state.live_bytes += bytes;
   lots_runtime_state.total_allocated += bytes;
@@ -57,8 +61,12 @@ void lots_object_set(LotsValue value, const LotsShape *shape, size_t slot, LotsV
 }
 
 LotsValue lots_error_new(LotsValue message) {
+  return lots_error_named("Error", message);
+}
+
+LotsValue lots_error_named(const char *error_name, LotsValue message) {
   lots_root_push(&message);
-  LotsValue name = lots_string_from_ascii("Error");
+  LotsValue name = lots_string_from_ascii(error_name);
   lots_root_push(&name);
   LotsError *error = (LotsError *)lots_heap_allocate(LOTS_HEAP_ERROR, sizeof(LotsError));
   error->name = name;

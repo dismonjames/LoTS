@@ -44,7 +44,12 @@ static void lots_trace_object(LotsMarkStack *stack, LotsHeapObject *object) {
     }
     case LOTS_HEAP_OBJECT: {
       LotsObject *managed = (LotsObject *)object;
-      for (size_t i = 0U; i < managed->shape->slot_count; ++i) lots_mark_push(stack, managed->slots[i]);
+      for (size_t i = 0U; i < managed->shape->slot_count; ++i)
+        if (managed->present[i]) lots_mark_push(stack, managed->slots[i]);
+      for (size_t i = 0U; i < managed->dynamic_count; ++i) {
+        lots_mark_push(stack, managed->dynamic_keys[i]);
+        lots_mark_push(stack, managed->dynamic_values[i]);
+      }
       break;
     }
     case LOTS_HEAP_CLOSURE:
@@ -133,6 +138,9 @@ void lots_heap_destroy(LotsHeapObject *object) {
       break;
     case LOTS_HEAP_OBJECT:
       free(((LotsObject *)object)->slots);
+      free(((LotsObject *)object)->present);
+      free(((LotsObject *)object)->dynamic_keys);
+      free(((LotsObject *)object)->dynamic_values);
       break;
     case LOTS_HEAP_ENVIRONMENT:
       free(((LotsEnvironment *)object)->cells);

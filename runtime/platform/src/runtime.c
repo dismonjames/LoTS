@@ -99,6 +99,14 @@ LotsValue lots_value_heap(LotsHeapObject *heap) {
   return value;
 }
 
+bool lots_value_is_undefined(LotsValue value) { return value.tag == LOTS_VALUE_UNDEFINED; }
+bool lots_value_is_null(LotsValue value) { return value.tag == LOTS_VALUE_NULL; }
+bool lots_value_is_number(LotsValue value) { return value.tag == LOTS_VALUE_NUMBER; }
+bool lots_value_is_boolean(LotsValue value) { return value.tag == LOTS_VALUE_BOOLEAN; }
+bool lots_value_is_heap(LotsValue value) {
+  return value.tag == LOTS_VALUE_HEAP && value.as.heap != NULL;
+}
+
 double lots_value_as_number(LotsValue value) {
   if (value.tag != LOTS_VALUE_NUMBER) {
     fputs("LoTS runtime fatal: expected number\n", stderr);

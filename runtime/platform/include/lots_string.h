@@ -13,6 +13,7 @@ LotsValue lots_string_new(const uint16_t *data, size_t length);
 LotsValue lots_string_from_ascii(const char *text);
 LotsValue lots_string_concat(LotsValue left, LotsValue right);
 bool lots_string_equal(LotsValue left, LotsValue right);
+bool lots_string_equal_ascii(LotsValue value, const char *text);
 double lots_string_length(LotsValue value);
 void lots_string_print(LotsValue value);
 

@@ -1,5 +1,15 @@
 export type RuntimeFeature =
-  "core" | "string" | "array" | "object" | "closure" | "exception";
+  | "core"
+  | "string"
+  | "array"
+  | "object"
+  | "closure"
+  | "exception"
+  | "dynamic"
+  | "dynamic-call"
+  | "dynamic-object"
+  | "type-error"
+  | "json";
 
 export const heapKinds = [
   "string",

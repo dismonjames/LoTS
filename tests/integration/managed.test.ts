@@ -256,12 +256,6 @@ for (const [name, source, code] of [
     `import { value } from "./other.js"; console.log(value);`,
     "LOTS1002",
   ],
-  ["unsupported any", `const value: any = 1; console.log(value);`, "LOTS2001"],
-  [
-    "unsupported unknown",
-    `const value: unknown = 1; console.log(value);`,
-    "LOTS2001",
-  ],
 ] as const) {
   test(`managed diagnostic: ${name}`, async () => {
     const directory = await mkdtemp(join(tmpdir(), "lots-diagnostic-"));

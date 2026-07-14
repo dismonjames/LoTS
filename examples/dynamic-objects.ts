@@ -1,0 +1,10 @@
+const user: any = { name: "Minh" };
+user.score = 90;
+const key = "name";
+console.log(user[key]);
+console.log(user.score);
+console.log(user.missing);
+delete user.score;
+console.log(user.score);
+console.log("name" in user);
+console.log("score" in user);

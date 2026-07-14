@@ -1,3 +1,22 @@
+import type { LoAnyType, LoUnionType, LoUnknownType } from "./types/dynamic.js";
+import type {
+  LoBoxExpression,
+  LoCheckedUnboxExpression,
+  LoDynamicBinaryExpression,
+  LoDynamicCallExpression,
+  LoDynamicDeleteExpression,
+  LoDynamicInExpression,
+  LoDynamicPropertyExpression,
+  LoDynamicSetExpression,
+  LoDynamicUnaryExpression,
+  LoJsonExpression,
+  LoTruthinessExpression,
+  LoTypeTestExpression,
+} from "./expressions/dynamic.js";
+
+export * from "./types/dynamic.js";
+export * from "./expressions/dynamic.js";
+
 export interface LoNumberType {
   kind: "number";
 }
@@ -48,7 +67,10 @@ export type LoType =
   | LoValueType
   | LoArrayType
   | LoObjectType
-  | LoFunctionType;
+  | LoFunctionType
+  | LoAnyType
+  | LoUnknownType
+  | LoUnionType<LoType>;
 
 export interface SourceSpan {
   filePath: string;
@@ -233,6 +255,7 @@ export type LoExpression =
   | LoBooleanLiteral
   | LoStringLiteral
   | LoNullLiteral
+  | LoUndefinedLiteral
   | LoVariableReference
   | LoUnaryExpression
   | LoBinaryExpression
@@ -247,7 +270,19 @@ export type LoExpression =
   | LoArrayPush
   | LoClosureExpression
   | LoNewErrorExpression
-  | LoErrorMessageExpression;
+  | LoErrorMessageExpression
+  | LoBoxExpression
+  | LoCheckedUnboxExpression
+  | LoDynamicUnaryExpression
+  | LoDynamicBinaryExpression
+  | LoTruthinessExpression
+  | LoDynamicPropertyExpression
+  | LoDynamicSetExpression
+  | LoDynamicDeleteExpression
+  | LoDynamicInExpression
+  | LoDynamicCallExpression
+  | LoTypeTestExpression
+  | LoJsonExpression;
 
 export interface LoNumberLiteral extends ExpressionBase {
   kind: "number";
@@ -267,6 +302,10 @@ export interface LoStringLiteral extends ExpressionBase {
 export interface LoNullLiteral extends ExpressionBase {
   kind: "null";
   type: LoNullType;
+}
+export interface LoUndefinedLiteral extends ExpressionBase {
+  kind: "undefined";
+  type: LoUndefinedType;
 }
 export interface LoVariableReference extends ExpressionBase {
   kind: "reference";
@@ -364,9 +403,17 @@ export const BOOLEAN_TYPE: LoBooleanType = { kind: "boolean" };
 export const STRING_TYPE: LoStringType = { kind: "string" };
 export const VOID_TYPE: LoVoidType = { kind: "void" };
 export const NULL_TYPE: LoNullType = { kind: "null" };
+export const UNDEFINED_TYPE: LoUndefinedType = { kind: "undefined" };
 export const VALUE_TYPE: LoValueType = { kind: "value" };
 
 export function sameType(left: LoType, right: LoType): boolean {
+  if (left.kind === "any" || right.kind === "any") return true;
+  if (left.kind === "unknown") return true;
+  if (right.kind === "unknown") return false;
+  if (left.kind === "union")
+    return left.members.some((member) => sameType(member, right));
+  if (right.kind === "union")
+    return right.members.some((member) => sameType(left, member));
   if (left.kind === right.kind) {
     if (left.kind === "array" && right.kind === "array")
       return sameType(left.elementType, right.elementType);
@@ -398,6 +445,10 @@ export function isManagedType(type: LoType): boolean {
     type.kind === "object" ||
     type.kind === "function" ||
     type.kind === "value" ||
-    type.kind === "null"
+    type.kind === "null" ||
+    type.kind === "undefined" ||
+    type.kind === "any" ||
+    type.kind === "unknown" ||
+    type.kind === "union"
   );
 }
